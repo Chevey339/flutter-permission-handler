@@ -16,7 +16,6 @@
 #include <string>
 #include <variant>
 #include <winrt/Windows.Foundation.h>
-#include <winrt/Windows.Devices.Geolocation.h>
 #include <winrt/Windows.Devices.Bluetooth.h>
 #include <winrt/Windows.Devices.Radios.h>
 #include <winrt/Windows.Foundation.Collections.h>
@@ -27,7 +26,6 @@ namespace {
 
 using namespace flutter;
 using namespace winrt;
-using namespace winrt::Windows::Devices::Geolocation;
 using namespace winrt::Windows::Devices::Bluetooth;
 using namespace winrt::Windows::Devices::Radios;
 
@@ -61,7 +59,6 @@ class PermissionHandlerWindowsPlugin : public Plugin {
                         std::unique_ptr<MethodResult<>>);
 
  private:
-  void IsLocationServiceEnabled(std::unique_ptr<MethodResult<>> result);
   winrt::fire_and_forget IsBluetoothServiceEnabled(std::unique_ptr<MethodResult<>> result);
 };
 
@@ -94,12 +91,6 @@ void PermissionHandlerWindowsPlugin::HandleMethodCall(
   auto methodName = method_call.method_name();
   if (methodName.compare("checkServiceStatus") == 0) {
     auto permission = (PermissionConstants::PermissionGroup)std::get<int>(*method_call.arguments());
-    if (permission == PermissionConstants::PermissionGroup::LOCATION ||
-        permission == PermissionConstants::PermissionGroup::LOCATION_ALWAYS ||
-        permission == PermissionConstants::PermissionGroup::LOCATION_WHEN_IN_USE) {
-        IsLocationServiceEnabled(std::move(result));
-        return;
-    }
     if(permission == PermissionConstants::PermissionGroup::BLUETOOTH){
         IsBluetoothServiceEnabled(std::move(result));
         return;
@@ -137,17 +128,6 @@ void PermissionHandlerWindowsPlugin::HandleMethodCall(
     result->Success(EncodableValue(false));
   } else {
     result->NotImplemented();
-  }
-}
-
-void PermissionHandlerWindowsPlugin::IsLocationServiceEnabled(std::unique_ptr<MethodResult<>> result) {
-  try {
-    Geolocator geolocator;
-    result->Success(EncodableValue((int)(geolocator.LocationStatus() != PositionStatus::NotAvailable
-          ? PermissionConstants::ServiceStatus::ENABLED
-          : PermissionConstants::ServiceStatus::DISABLED)));
-  } catch (...) {
-    result->Success(EncodableValue((int)PermissionConstants::ServiceStatus::DISABLED));
   }
 }
 
